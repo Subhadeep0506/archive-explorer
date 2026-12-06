@@ -3,6 +3,8 @@ import asyncio
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from .catalog_controller import get_feed
+
 from ..database.db import session_pool
 from ..model.paper import Paper
 from ..model.arxiv_catalog import ArxivCatalog
@@ -164,4 +166,20 @@ async def get_similar_on_topic_controller():
         exclude_ids=[],
         top_k=3
     )
-    return results
+    temp = await get_feed(topics=["cs.AI"], start=0, limit=1)
+    if temp:
+        results.append({
+            "title": temp[0].title,
+            "abstract": temp[0].abstract,
+            "authors": "; ".join(temp[0].authors),
+            "categories": " ".join(temp[0].categories),
+            "primary_category": temp[0].primary_category,
+            "published_date": temp[0].published,
+            "paper_url": temp[0].paper_url,
+            "pdf_url": temp[0].pdf_url,
+            "score": 0,
+            "final_score": 0
+        })
+        return results
+    else:
+        raise HTTPException(status_code=404, detail="No similar papers found on the specified topic.")
